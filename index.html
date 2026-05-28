@@ -1,0 +1,2682 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title>Peta Wilayah Desa Pacitan</title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="data/DESASAKPACITAN_1.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[-8.305988579444561,110.86997369129672],[-7.9174173018584915,111.70052228255989]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var title = new L.Control({'position':'topright'});
+        title.onAdd = function (map) {
+            this._div = L.DomUtil.create('div', 'info');
+            this.update();
+            return this._div;
+        };
+        title.update = function () {
+            this._div.innerHTML = '<h2>Peta Wilayah Desa Pacitan</h2>';
+        };
+        title.addTo(map);
+        var abstract = new L.Control({'position':'topright'});
+        abstract.onAdd = function (map) {
+            this._div = L.DomUtil.create('div',
+            'leaflet-control abstract');
+            this._div.id = 'abstract'
+
+                abstract.show();
+                return this._div;
+            };
+            abstract.show = function () {
+                this._div.classList.remove("abstract");
+                this._div.classList.add("abstractUncollapsed");
+                this._div.innerHTML = 'Peta ini dibuat karena iseng saja, apakah bisa apakah tidak. Mengimplementasikan dari praktikum (Mbokmenowo kanggo)';
+        };
+        abstract.addTo(map);
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_OSMStandard_0');
+        map.getPane('pane_OSMStandard_0').style.zIndex = 400;
+        var layer_OSMStandard_0 = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            pane: 'pane_OSMStandard_0',
+            opacity: 1.0,
+            attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors, CC-BY-SA</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 19
+        });
+        layer_OSMStandard_0;
+        map.addLayer(layer_OSMStandard_0);
+        function pop_DESASAKPACITAN_1(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">OBJECTID</th>\
+                        <td>' + (feature.properties['OBJECTID'] !== null ? autolinker.link(String(feature.properties['OBJECTID']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">NAMOBJ</th>\
+                        <td>' + (feature.properties['NAMOBJ'] !== null ? autolinker.link(String(feature.properties['NAMOBJ']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">FCODE</th>\
+                        <td>' + (feature.properties['FCODE'] !== null ? autolinker.link(String(feature.properties['FCODE']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">REMARK</th>\
+                        <td>' + (feature.properties['REMARK'] !== null ? autolinker.link(String(feature.properties['REMARK']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">METADATA</th>\
+                        <td>' + (feature.properties['METADATA'] !== null ? autolinker.link(String(feature.properties['METADATA']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">SRS_ID</th>\
+                        <td>' + (feature.properties['SRS_ID'] !== null ? autolinker.link(String(feature.properties['SRS_ID']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">KDBBPS</th>\
+                        <td>' + (feature.properties['KDBBPS'] !== null ? autolinker.link(String(feature.properties['KDBBPS']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Luas wilayah</th>\
+                        <td>' + (feature.properties['LUASWH'] !== null ? autolinker.link(String(feature.properties['LUASWH']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Desa</th>\
+                        <td>' + (feature.properties['WADMKD'] !== null ? autolinker.link(String(feature.properties['WADMKD']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">LUAS</th>\
+                        <td>' + (feature.properties['LUAS'] !== null ? autolinker.link(String(feature.properties['LUAS']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_DESASAKPACITAN_1_0(feature) {
+            switch(String(feature.properties['WADMKD'])) {
+                case 'Arjosari':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(225,113,227,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Arjowinangun':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(185,209,31,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Baleharjo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(109,215,60,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Bandar':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(211,113,126,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Bangunsari':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(73,91,228,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Banjarjo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(210,91,91,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Banjarsari':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(23,209,178,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Belah':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(227,97,173,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Bodag':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(59,201,187,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Bogoharjo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(17,226,27,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Bolosingo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(177,233,37,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Bomo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(212,140,110,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Borang':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(207,188,125,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Bubakan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(42,238,94,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Bungur':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(229,65,117,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Candi':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(237,125,170,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Cangkring':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(209,47,218,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Cemeng':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(82,163,207,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Cokrokembang':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(56,132,213,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Dadapan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(123,226,67,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Dersono':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(161,200,45,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Donorojo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(225,65,188,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Gasang':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(208,39,118,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Gawang':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(122,238,120,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Gayuhan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(98,32,212,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Gedangan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(94,212,182,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Gedompol':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(163,84,205,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Gegeran':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(172,200,113,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Gemaharjo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(225,218,89,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Gembong':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(93,68,234,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Gembuk':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(174,24,219,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Gendaran':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(195,124,239,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Glinggangan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(56,240,216,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Gondang':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(217,70,143,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Gondosari':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(212,137,45,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Gunungrejo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(114,201,153,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Gunungsari':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(185,37,222,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Hadiluwih':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(230,174,115,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Hadiwarno':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(211,98,209,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Jatigunung':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(119,216,235,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Jatimalang':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(99,231,167,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Jeruk':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(23,198,201,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Jetak':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(45,204,106,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Jetis Lor':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(112,50,204,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Jetiskidul':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(113,207,94,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Jlubang':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(72,219,62,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kalak':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(93,228,178,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kalikuning':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(212,30,75,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kalipelus':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(121,19,238,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Karanganyar':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(224,239,88,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Karanggede':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(212,168,66,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Karangmulyo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(130,229,69,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Karangnongko':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(26,101,230,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Karangrejo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(232,229,45,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kasihan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(63,164,208,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Katipugal':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(171,58,212,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kayen':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(216,149,34,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kebonagung':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(114,121,222,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kebondalem':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(197,34,212,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kebonsari':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(139,218,113,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kedungbendo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(22,52,225,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kembang':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(215,125,93,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kemuning':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(71,213,130,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kendal':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(187,111,219,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Ketanggung':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(239,85,58,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Ketepung':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(72,220,143,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Ketro':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(112,228,94,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kledung':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(153,228,32,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Klepu':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(122,231,131,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Klesem':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(92,192,201,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Kluwih':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(232,39,58,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Losari':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(235,17,213,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Mangunharjo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(139,116,239,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Mantren':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(219,71,199,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Menadi':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(75,163,226,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Mendolo Kidul':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(216,25,206,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Mendolo Lor':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(198,240,119,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Mentoro':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(220,93,58,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Mlati':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(149,240,69,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Mujing':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(150,227,91,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Nanggungan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(215,106,166,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Nawangan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(232,31,155,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Ngadirejan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(225,206,62,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Ngadirojo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(156,116,237,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Ngile':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(71,33,208,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Nglaran':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(75,105,216,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Ngreco':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(53,188,206,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Ngromo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(71,200,144,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Ngumbul':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(221,185,114,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Ngunut':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(108,141,218,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Nogosari':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(82,217,208,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pacitan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(88,211,162,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Padi':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(100,176,203,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pagerejo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(210,167,127,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pagerkidul':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(230,124,193,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pagerlor':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(17,163,207,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pagutan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(229,96,20,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pakis Baru':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(214,109,23,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pelem':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(216,87,195,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Penggung':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(233,225,137,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Petungsinarang':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(31,236,72,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Piton':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(195,223,94,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Ploso':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(102,171,235,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Plumbungan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(128,238,130,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Poko':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(178,231,110,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Ponggok':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(125,223,14,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pringkuku':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(74,78,207,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pucangombo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(17,79,201,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Pucangsewu':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(203,133,87,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Punjung':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(191,77,208,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Punung':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(220,192,78,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Purwoasri':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(134,28,233,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Purworejo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(98,86,205,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sambong':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(233,88,151,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sanggrahan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(98,219,134,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sawahan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(88,230,32,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sedayu':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(82,226,178,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sedeng':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(223,163,79,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sekar':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(89,230,73,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Semanten':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(47,152,238,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sembowo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(225,65,111,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sempu':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(103,231,229,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sendang':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(154,233,76,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sidoharjo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(172,80,238,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sidomulyo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(143,239,220,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sirnoboyo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(45,199,207,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sobo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(175,112,227,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sooka':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(57,57,202,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sudimoro':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(141,215,122,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sugihwaras':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(223,187,87,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sukodono':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(122,227,146,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sukoharjo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(210,52,57,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sukorejo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(218,225,25,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sumberejo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(223,118,202,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Sumberharjo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(200,174,30,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tahunan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(109,131,230,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tahunan Baru':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(74,64,216,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tamanasri':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(51,45,223,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tambakrejo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(214,113,100,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tanjunglor':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(21,109,224,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tanjungpuro':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(231,109,192,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tanjungsari':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(97,199,224,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tegalombo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(224,148,110,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Temon':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(220,70,102,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tinatar':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(219,21,163,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tokawi':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(191,68,215,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tremas':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(39,79,200,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tulakan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(193,205,23,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Tumpuk':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(208,97,73,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Wareng':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(201,61,48,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Watukarung':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(13,202,41,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Watupatok':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(205,230,82,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Widoro':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(111,226,193,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Wiyoro':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(233,94,87,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Wonoanti':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(57,222,112,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Wonoasri':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(36,156,231,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Wonodadi Kulon':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(85,43,213,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Wonodadi Wetan':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(151,114,200,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Wonogondo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(118,206,128,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Wonokarto':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(228,68,97,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Wonosidi':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(237,58,123,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Wonosobo':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(100,56,213,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'Worawari':
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(40,118,234,1.0)',
+                interactive: true,
+            }
+                    break;
+                default:
+                    return {
+                pane: 'pane_DESASAKPACITAN_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(237,71,82,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_DESASAKPACITAN_1');
+        map.getPane('pane_DESASAKPACITAN_1').style.zIndex = 401;
+        map.getPane('pane_DESASAKPACITAN_1').style['mix-blend-mode'] = 'normal';
+        var layer_DESASAKPACITAN_1 = new L.geoJson(json_DESASAKPACITAN_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_DESASAKPACITAN_1',
+            layerName: 'layer_DESASAKPACITAN_1',
+            pane: 'pane_DESASAKPACITAN_1',
+            onEachFeature: pop_DESASAKPACITAN_1,
+            style: style_DESASAKPACITAN_1_0,
+        });
+        bounds_group.addLayer(layer_DESASAKPACITAN_1);
+        map.addLayer(layer_DESASAKPACITAN_1);
+        setBounds();
+        </script>        
+    </body>
+</html>
